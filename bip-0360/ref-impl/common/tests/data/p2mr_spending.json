@@ -1,5 +1,20 @@
 {
  "version": 1,
+ "invalidSpendingOneLeafControlBlock33": [
+  {
+   "comment": "one-leaf tree (depth-zero CHECKSIG leaf) spent with a Taproot-shaped 33-byte control block: control byte followed by 32 arbitrary bytes. A one-leaf P2MR control block must be exactly 1 byte, so the recomputed Merkle root differs from the witness program",
+   "scriptPubKey": "5220835137306f33340ef6fa6256b37179bc8ee73c99789bd3aa03b4adb5623a0788",
+   "witness": [
+    "9b514d34cea2474b963989706578042b37c409b188713b6df172ae01e095046045329fa9fa307b5579c09049707d1e53396f4bbc4c477d9faca24debfbb0d05b",
+    "20840bcd0f41bbdd919656f99b8e21a97f3d7c437df4d1d31fe5671e7e7983d248ac",
+    "c1abababababababababababababababababababababababababababababababab"
+   ],
+   "expected": {
+    "success": false,
+    "error": "witness program mismatch"
+   }
+  }
+ ],
  "comment": "BIP 360 P2MR spend-path test vectors. Deterministic: privkeys are sha256('p2mr_spending/key/<n>'), prevout txids sha256('p2mr_spending/prevout/<n>'), BIP 340 signing with all-zero aux. In the first group, the tree for txinIndex 4 is p2mr_different_version_leaves from p2mr_construction.json; txinIndex 3 is a signed depth-zero CHECKSIG leaf. For inputs spent without a signature, privkey/hashType/annex/sigMsg/sigHash are null.",
  "scriptPathSpending": [
   {
