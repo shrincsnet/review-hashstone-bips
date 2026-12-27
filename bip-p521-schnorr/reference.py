@@ -160,4 +160,15 @@ if __name__ == "__main__":
     sk = bytes_from_int(3)
     sig = sign(b"\x00" * 32, sk)
     assert verify(b"\x00" * 32, pubkey_gen(sk), sig)
+    # point_add's cancellation branch: R + (-R) is the point at infinity.
+    # No signature row reaches it, so it is asserted directly.
+    r1 = point_mul(G, 1)
+    assert r1 == G
+    assert point_add(r1, (r1[0], P - r1[1])) is None
+    assert point_add((r1[0], P - r1[1]), r1) is None
+    # x = P is not a field element, and x = P + 1 = 2^521 cannot be encoded:
+    # its first byte is 0x02, a reserved bit, so it is rejected before the range check.
+    assert decode_point(bytes_from_int(P)) is None
+    assert bytes_from_int(P + 1)[0] == 0x02
+    assert decode_point(bytes_from_int(P + 1)) is None
     print("ok")
