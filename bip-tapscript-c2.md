@@ -250,7 +250,7 @@ up to 5,777 bytes.
 | Elements on the stack and altstack together, after every opcode | 1,000 | 1,000 |
 | Sigops budget | 50 + serialized size of the input's witness, including CompactSize prefixes | the same |
 | Charged to the budget | 50 per signature check with a non-empty signature | the charge for the key type, per signature check with a non-empty signature |
-| Script size, non-push opcode count | not limited | not limited |
+| Script size, non-push opcode count | not limited | not limited (the 10,000-byte script size and 201 non-push opcode limits of legacy and segwit v0 scripts do not apply) |
 
 Nothing but a signature check is charged to the budget.
 
