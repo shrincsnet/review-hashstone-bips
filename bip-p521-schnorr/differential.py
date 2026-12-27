@@ -57,21 +57,43 @@ def mutate(rng, pk, msg, sig):
     return bytes(p), bytes(m), bytes(s)
 
 
+def check_malformed(verifier, pk, sig):
+    """The verifier must exit with an error on malformed lines, not skip or truncate them."""
+    good_pk, good_sig = pk.hex(), sig.hex()
+    bad_lines = [
+        f"{good_pk[:-1]} 00 {good_sig}\n",  # odd-length key
+        f"zz{good_pk[2:]} 00 {good_sig}\n",  # non-hex key
+        f"{good_pk} 0 {good_sig}\n",  # odd-length message
+        f"{good_pk} zz {good_sig}\n",  # non-hex message
+        f"{good_pk} 00 {good_sig[:-1]}\n",  # odd-length signature
+        f"{good_pk} 00\n",  # missing field
+        f"{good_pk} 00 {good_sig} 00\n",  # extra field
+    ]
+    for line in bad_lines:
+        res = subprocess.run([verifier], input=line.encode(), capture_output=True)
+        assert res.returncode != 0, f"malformed line was accepted: {line[:40]!r}"
+        assert res.stdout.split() == [], f"malformed line produced output: {line[:40]!r}"
+
+
 def main():
     verifier = sys.argv[1]
     rng = random.Random(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
     keys = int(sys.argv[3]) if len(sys.argv) > 3 else 20
     cases = []
-    for _ in range(keys):
+    for i in range(keys):
         sk = bytes_from_int(rng.randrange(1, N))
         pk = pubkey_gen(sk)
-        msg = rng.randbytes(rng.choice([0, 1, 32, 32, 77]))
+        # The first keys use long messages (500 and 1000 bytes), which a fixed-size
+        # token buffer would split.
+        length = (500, 1000)[i] if i < 2 else rng.choice([0, 1, 32, 32, 77])
+        msg = rng.randbytes(length)
         sig = sign(msg, sk, rng.randbytes(32))
         cases.append((pk, msg, sig))
         cases += [mutate(rng, pk, msg, sig) for _ in range(25)]
     inp = "".join(f"{p.hex()} {m.hex() or '-'} {s.hex()}\n" for p, m, s in cases)
     out = subprocess.run([verifier], input=inp.encode(), capture_output=True, check=True).stdout.split()
-    assert len(out) == len(cases)
+    assert len(out) == len(cases), f"expected {len(cases)} verdicts, got {len(out)}"
+    check_malformed(verifier, cases[0][0], cases[0][2])
     bad = valid = 0
     for (p, m, s), got in zip(cases, out):
         want = verify(m, p, s)
