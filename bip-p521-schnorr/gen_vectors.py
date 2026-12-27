@@ -41,6 +41,8 @@ cases = [
     (bytes_from_int(N - 1), b"\xff" * 32, b"", "secret key n-1, empty message"),
     (det("P521/sk2", SIZE), det("aux2", 32), b"\x00", "1-byte message"),
     (det("P521/sk3", SIZE), det("aux3", 32), det("msg3", 100), "100-byte message"),
+    (bytes_from_int(1), bytes(32), bytes(32), "secret key 1 (public key is G), zero aux, 32-byte zero message"),
+    (det("P521/sk4", SIZE), det("aux4", 32), det("msg4", 6000), "6000-byte message"),
 ]
 for sk, aux, msg, comment in cases:
     if not 1 <= int_from_bytes(sk) < N:
