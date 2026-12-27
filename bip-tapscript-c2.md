@@ -147,6 +147,12 @@ can be given, but not their function:
 Apart from push opcodes and opcodes that copy an existing element, no opcode puts an
 element larger than 32 bytes on the stack.
 
+`OP_CHECKMULTISIG` and `OP_CHECKMULTISIGVERIFY` keep BIP342's behavior: they fail the
+script only when they are executed, and they have no effect when they appear in an
+unexecuted branch. For example, the leaf `OP_0 OP_IF OP_CHECKMULTISIG OP_ENDIF OP_1`
+(`00 63 ae 68 51`) succeeds, while `OP_1 OP_IF OP_CHECKMULTISIG OP_ENDIF OP_1`
+(`51 63 ae 68 51`) fails. The same holds for `OP_CHECKMULTISIGVERIFY`.
+
 ### Public key types
 
 The signature opcodes determine the type of a public key by its length.
