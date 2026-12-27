@@ -109,13 +109,13 @@ Steps 3 and 6 together are equivalent to computing *R'* = *s·G* − *e·P* and 
 
 ### Batch verification
 
-Given *u* triples (*pk<sub>i</sub>*, *m<sub>i</sub>*, *sig<sub>i</sub>*):
+Given *u* triples (*pk<sub>i</sub>*, *m<sub>i</sub>*, *sig<sub>i</sub>*). Reject an empty batch (*u* = 0). Verify a singleton (*u* = 1) directly. For *u* ≥ 2:
 
 1. Run steps 1–5 of Verification for each triple.
-2. Choose *a*<sub>1</sub> = 1, and draw *a*<sub>2</sub>…*a<sub>u</sub>* uniformly from [1, *n* − 1], after every *e<sub>i</sub>* is fixed. They may be derived from a CSPRNG seeded with all the inputs, as in BIP340.
+2. Choose *a*<sub>1</sub> = 1, and draw *a*<sub>2</sub>…*a<sub>u</sub>* independently and uniformly from [1, *n* − 1], after every *e<sub>i</sub>* is fixed. The weights MUST be mutually independent: reusing one random value for several weights lets invalid signatures cancel each other. They may be derived from a CSPRNG seeded with all the inputs, as in BIP340, provided the derivation yields mutually independent values.
 3. Succeed if and only if (Σ *a<sub>i</sub>·s<sub>i</sub>*)·*G* = Σ *a<sub>i</sub>·R<sub>i</sub>* + Σ (*a<sub>i</sub>·e<sub>i</sub>*)·*P<sub>i</sub>*.
 
-Because *R<sub>i</sub>* is a full point, decoding it needs no parity convention. Batch verification and individual verification accept exactly the same signatures, except with negligible probability.
+Because *R<sub>i</sub>* is a full point, decoding it needs no parity convention. Batch verification accepts every batch of valid signatures. For independent uniform weights, a batch that contains an invalid signature is accepted with probability at most 1/(*n* − 1), about 2<sup>−521</sup>, and with probability zero if only the first triple (whose weight is fixed at 1) is invalid. Weights derived from a CSPRNG give the corresponding computational bound.
 
 ## Rationale
 
