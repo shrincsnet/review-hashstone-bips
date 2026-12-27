@@ -1,0 +1,10 @@
+# Changes and sources — Make p2mr.py tree and leaf helpers enforce the same structural checks
+
+collect_leaf_hashes and walk_script_tree_paths accept ternary, unary, empty and over-deep trees that compute_merkle_root rejects. Leaf parsing raises uncaught KeyError/TypeError on malformed leaves, and the construction helper wrongly rejects empty scripts that the TapLeaf commitment allows. Unify the checks and add negative tests.
+
+| File | Reason | Findings |
+| --- | --- | --- |
+| `bip-0360/ref-impl/python/p2mr.py` | collect_leaf_hashes and walk_script_tree_paths now require exactly two children per branch and reject depth 128 or more with ValueError, matching compute_merkle_root; the assert is replaced by an explicit raise so it survives python -O. | [FND-189131](https://shrincs.review/findings/FND-189131/) · [FND-205955](https://shrincs.review/findings/FND-205955/) · [FND-198618](https://shrincs.review/findings/FND-198618/) |
+| `bip-0360/ref-impl/python/p2mr.py` | Added a shared leaf validator (both keys, string script, even integer leafVersion), and run_single_test now reports ValueError/KeyError/TypeError as a failed vector instead of aborting. | [FND-198878](https://shrincs.review/findings/FND-198878/) |
+| `bip-0360/ref-impl/python/p2mr.py` | tapleaf_hash no longer rejects empty scripts, since the TapLeaf commitment allows zero-length scripts. | [FND-186316](https://shrincs.review/findings/FND-186316/) |
+| `bip-0360/ref-impl/python/p2mr.py` | Extended the negative structure tests to cover ternary branches and depth-129 trees across every helper, malformed leaves, and a valid empty-script leaf. | [FND-189131](https://shrincs.review/findings/FND-189131/) · [FND-205955](https://shrincs.review/findings/FND-205955/) · [FND-198618](https://shrincs.review/findings/FND-198618/) · [FND-198878](https://shrincs.review/findings/FND-198878/) · [FND-186316](https://shrincs.review/findings/FND-186316/) |
