@@ -271,8 +271,13 @@ def decode(hrp, addr):
 
 def encode(hrp, witver, witprog):
     """Encode a SegWit address."""
+    if not 0 <= witver <= 16:
+        return None
+    converted = convertbits(witprog, 8, 5)
+    if converted is None:
+        return None
     spec = Encoding.BECH32 if witver == 0 else Encoding.BECH32M
-    ret = bech32_encode(hrp, [witver] + convertbits(witprog, 8, 5), spec)
+    ret = bech32_encode(hrp, [witver] + converted, spec)
     if decode(hrp, ret) == (None, None):
         return None
     return ret
@@ -465,6 +470,29 @@ def negative_structure_tests() -> None:
     print("3/3 negative structure tests passed.")
 
 
+def negative_encode_tests() -> None:
+    """encode must return None (like decode) for out-of-range inputs, not raise."""
+    print("\nRunning negative encode tests...")
+    good_prog = [0] * 32
+
+    # Program bytes outside 0-255
+    for bad_prog in (good_prog[:-1] + [256], [-1] + good_prog[1:]):
+        if encode("bc", 2, bad_prog) is not None:
+            raise SystemExit(f"FAILED: encode accepted witprog {bad_prog}")
+
+    # Witness versions outside 0-16 (including ones beyond the bech32 charset)
+    for bad_ver in (32, -33, 17, -1):
+        if encode("bc", bad_ver, good_prog) is not None:
+            raise SystemExit(f"FAILED: encode accepted witver {bad_ver}")
+
+    # A valid address must still encode and round-trip
+    addr = encode("bc", 2, good_prog)
+    if addr is None or decode("bc", addr) != (2, good_prog):
+        raise SystemExit("FAILED: valid address did not round-trip")
+
+    print("3/3 negative encode tests passed.")
+
+
 def BIP360_tests() -> None:
     """Run all BIP-360 Test Vectors."""
     print("\nRunning BIP-0360 Pay-to-Merkle-Root (P2MR) Tests...")
@@ -479,6 +507,7 @@ def BIP360_tests() -> None:
         failed += len(test_vectors) - passed
         print(f"\n{passed}/{len(test_vectors)} BIP-360 tests passed successfully.")
     negative_structure_tests()
+    negative_encode_tests()
     if failed:
         raise SystemExit(f"BIP-360 test vectors failed: {failed}")
 
