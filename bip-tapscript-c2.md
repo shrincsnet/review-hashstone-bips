@@ -93,7 +93,9 @@ The rules below only apply when validating a transaction input for which all of 
 conditions below are true:
 
 - The transaction input is a **taproot spend** that is a **script path spend** as
-  defined in BIP341, or a P2MR spend as defined in BIP360.
+  defined in BIP341, or a P2MR spend as defined in BIP360. Note that a 0xc2 leaf in a
+  P2TR output gives no protection against a quantum attacker spending through the key
+  path; see [Security](#security).
 - The leaf version is 0xc2. That is, the first byte *c[0]* of the control block
   satisfies *c[0] & 0xfe = 0xc2*.
 
@@ -481,6 +483,15 @@ The reference implementation does all three, and keeps the 80-byte limit in leaf
   against 520 kB in BIP342.
 - **Leaf version in signing.** A signer must compute the *tapleaf_hash* with leaf
   version 0xc2. A signer that assumes 0xc0 produces signatures that fail.
+- **0xc2 leaves in P2TR outputs are not quantum-resistant.** A BIP341 Pay-to-Taproot
+  output always commits to an elliptic-curve output key *Q*. An attacker with a
+  sufficiently powerful quantum computer can recover the discrete logarithm of *Q* and
+  spend through the key path, without ever executing the 0xc2 leaf. This holds even if
+  the internal key is a nothing-up-my-sleeve point, because *Q* itself is still a curve
+  point that is revealed on chain. Placing SHRINCS keys in a P2TR script tree therefore
+  does not protect those funds against such an attacker. Wallets that need quantum
+  resistance MUST use BIP360 Pay-to-Merkle-Root outputs, which have no key path, to hold
+  0xc2 leaves.
 
 ## Deployment
 
@@ -516,6 +527,11 @@ The groups are:
   points, SEC1 encodings (unknown key types), `OP_CODESEPARATOR`, annexes, and exact
   budgets.
 - `p2mr/` (16): leaves of version 0xc2 in P2MR outputs.
+
+Most of the vectors place 0xc2 leaves in P2TR outputs because they exercise the leaf
+rules. That is not a recommendation: such outputs remain exposed to quantum key-path
+spends (see [Security](#security)), and only P2MR outputs are suitable for
+quantum-resistant funds.
 
 BIP363 and bip-p521-schnorr have vectors for the signature schemes themselves.
 
