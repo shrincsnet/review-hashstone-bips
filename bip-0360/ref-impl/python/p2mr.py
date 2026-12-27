@@ -82,8 +82,6 @@ def serialize_varbytes(b: bytes) -> bytes:
 #
 def tapleaf_hash(script: bytes, tapleaf_ver: int = 0xc0) -> bytes:
     """Hash function for tree leaves"""
-    if not script:
-        raise ValueError("tapleaf_hash: script is required")
     leaf = bytes([tapleaf_ver & 0xfe]) + serialize_varbytes(script)
     return tagged_hash("TapLeaf", leaf)
 
@@ -93,9 +91,28 @@ def tapbranch_hash(left: bytes, right: bytes) -> bytes:
     return tagged_hash("TapBranch", b"".join(sorted((left, right))))
 
 
+def validate_leaf(leaf: Dict[str, Any]) -> None:
+    """Raise ValueError unless the leaf has a string script and an even integer leafVersion.
+    Empty scripts are allowed."""
+    for key in ("script", "leafVersion"):
+        if key not in leaf:
+            raise ValueError(f"leaf is missing '{key}'")
+    if not isinstance(leaf["script"], str):
+        raise ValueError("leaf script must be a hex string")
+    version = leaf["leafVersion"]
+    if (
+        isinstance(version, bool)
+        or not isinstance(version, int)
+        or version % 2 != 0
+        or not 0 <= version <= 0xFE
+    ):
+        raise ValueError("leafVersion must be an even integer between 0 and 254")
+
+
 def compute_merkle_root(tree: ScriptTree, depth: int = 0) -> bytes:
     """Recursively compute script tree merkle root"""
     if isinstance(tree, dict):  # Leaf
+        validate_leaf(tree)
         version = tree["leafVersion"]
         script = h2b(tree["script"])
         return tapleaf_hash(script=script, tapleaf_ver=version)
@@ -281,17 +298,24 @@ def encode(hrp, witver, witprog):
 #
 # BIP-360 Test Code
 #
-def collect_leaf_hashes(tree: ScriptTree) -> List[bytes]:
+def collect_leaf_hashes(tree: ScriptTree, depth: int = 0) -> List[bytes]:
     """Recursively collect leaf hashes in order (for verification)"""
     if isinstance(tree, dict):  # Leaf
+        validate_leaf(tree)
         version = tree["leafVersion"]
         script = h2b(tree["script"])
         return [tapleaf_hash(script=script, tapleaf_ver=version)]
 
     elif isinstance(tree, list):  # Branch: recurse on children
+        if depth >= CONTROL_MAX_NODE_COUNT:
+            raise ValueError(
+                f"collect_leaf_hashes: leaf deeper than {CONTROL_MAX_NODE_COUNT}"
+            )
+        if len(tree) != 2:
+            raise ValueError(f"expected binary branch, got {len(tree)} children")
         hashes: List[bytes] = []
         for sub in tree:
-            hashes.extend(collect_leaf_hashes(sub))
+            hashes.extend(collect_leaf_hashes(sub, depth + 1))
         return hashes
 
     else:
@@ -305,7 +329,14 @@ def walk_script_tree_paths(
     Used for testing compute_control_block."""
     if isinstance(script_tree, dict):
         return [path]
-    assert isinstance(script_tree, list) and len(script_tree) == 2
+    if not isinstance(script_tree, list):
+        raise ValueError("walk_script_tree_paths: invalid tree node")
+    if depth >= CONTROL_MAX_NODE_COUNT:
+        raise ValueError(
+            f"walk_script_tree_paths: leaf deeper than {CONTROL_MAX_NODE_COUNT}"
+        )
+    if len(script_tree) != 2:
+        raise ValueError(f"expected binary branch, got {len(script_tree)} children")
     lchild_paths = walk_script_tree_paths(script_tree[0], path, depth + 1)
     rchild_paths = walk_script_tree_paths(
         script_tree[1], path | (1 << depth), depth + 1
@@ -427,7 +458,7 @@ def run_single_test(v: Dict[str, Any], test_num: int) -> bool:
         print(f"\nPASSED '{v['id']}' with objective '{v['objective']}'")
         return True
 
-    except AssertionError as e:
+    except (AssertionError, ValueError, KeyError, TypeError) as e:
         print(f"FAILED '{v['id']}': {e}")
         return False
 
@@ -440,11 +471,19 @@ def negative_structure_tests() -> None:
     leaf_c = {"leafVersion": 0xC0, "script": "53"}
 
     # A ternary branch must be refused, never reduced to its first two children.
-    try:
-        compute_merkle_root([leaf_a, leaf_b, leaf_c])
-        raise SystemExit("FAILED: ternary branch accepted")
-    except ValueError:
-        pass
+    ternary = [leaf_a, leaf_b, leaf_c]
+    for helper in (
+        compute_merkle_root,
+        collect_leaf_hashes,
+        walk_script_tree_paths,
+        collect_control_blocks,
+        lambda t: compute_control_block(0, t),
+    ):
+        try:
+            helper(ternary)
+            raise SystemExit("FAILED: ternary branch accepted")
+        except ValueError:
+            pass
 
     # A leaf may sit at depth 128 (m = 128) but never deeper.
     tree: ScriptTree = leaf_a
@@ -455,14 +494,45 @@ def negative_structure_tests() -> None:
         raise SystemExit("FAILED: wrong control block length at maximum depth")
 
     tree = [tree, leaf_b]  # depth 129: consensus-invalid
-    for attempt in (lambda: compute_merkle_root(tree), lambda: compute_control_block(0, tree)):
+    for attempt in (
+        lambda: compute_merkle_root(tree),
+        lambda: compute_control_block(0, tree),
+        lambda: collect_leaf_hashes(tree),
+        lambda: walk_script_tree_paths(tree),
+        lambda: collect_control_blocks(tree),
+    ):
         try:
             attempt()
             raise SystemExit("FAILED: >128-deep tree accepted")
         except ValueError:
             pass
 
-    print("3/3 negative structure tests passed.")
+    # Malformed leaves must raise ValueError from every hashing helper.
+    malformed_leaves = [
+        {"leafVersion": 0xC0},  # missing script
+        {"script": "51"},  # missing leafVersion
+        {"leafVersion": 0xC0, "script": 0x51},  # non-string script
+        {"leafVersion": "192", "script": "51"},  # non-integer leafVersion
+        {"leafVersion": 0xC1, "script": "51"},  # odd leafVersion
+    ]
+    for bad in malformed_leaves:
+        for helper in (compute_merkle_root, collect_leaf_hashes):
+            for node in (bad, [bad, leaf_b]):
+                try:
+                    helper(node)
+                    raise SystemExit(f"FAILED: malformed leaf accepted: {bad}")
+                except ValueError:
+                    pass
+
+    # An empty script is a valid leaf commitment.
+    empty_leaf = {"leafVersion": 0xC0, "script": ""}
+    expected_empty = tapleaf_hash(b"", 0xC0)
+    if compute_merkle_root(empty_leaf) != expected_empty:
+        raise SystemExit("FAILED: empty script leaf hashed wrongly")
+    if collect_leaf_hashes(empty_leaf) != [expected_empty]:
+        raise SystemExit("FAILED: empty script leaf hashes mismatch")
+
+    print("All negative structure tests passed.")
 
 
 def BIP360_tests() -> None:
