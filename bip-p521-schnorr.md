@@ -30,6 +30,8 @@ secp256k1's discrete logarithm costs about 2<sup>128</sup> group operations. P-5
 
 P-521 has been standardized for two decades: SEC 2 (secp521r1), FIPS 186-5 and SP 800-186. Its parameters are fixed, widely implemented and studied. Its field prime is the Mersenne prime 2<sup>521</sup> − 1, and its group has prime order, so there is no cofactor.
 
+This scheme is not post-quantum. Shor's algorithm solves the P-521 discrete logarithm in polynomial time on a sufficiently large quantum computer, so the 2<sup>260</sup> figure above holds only against classical attackers. Using P-521 alone also falls outside the hybrid exception in NIST IR 8547. [bip-tapscript-c2](bip-tapscript-c2.md) states the same limit for the transaction rules that use these signatures.
+
 The scheme keeps the properties of BIP340 that Bitcoin protocols rely on:
 - domain-separated hashing;
 - auxiliary randomness mixed into nonce derivation;
@@ -61,7 +63,7 @@ P-521 is the curve *y*<sup>2</sup> = *x*<sup>3</sup> − 3*x* + *b* over the fie
 
 Input: a secret key *sk*, a 66-byte string.
 
-1. Fail if *len(sk)* ≠ 66 or *len(a)* ≠ 32. Let *d* = *int(sk)*. Fail if *d* = 0 or *d* ≥ *n*.
+1. Fail if *len(sk)* ≠ 66. Let *d* = *int(sk)*. Fail if *d* = 0 or *d* ≥ *n*.
 2. Return *encode_point(d·G)*.
 
 No negation is applied. The public key encodes the point *d·G* itself, including its *y* parity.
@@ -107,6 +109,8 @@ Inputs:
 
 Steps 3 and 6 together are equivalent to computing *R'* = *s·G* − *e·P* and requiring that *R'* is not infinity and *encode_point(R')* = *r*: every finite point has exactly one encoding, and *R* is never infinity. An implementation may use either form.
 
+Neither *e* = 0 nor *s* = 0 is a special case. If *e* = 0, step 6 reduces to *s·G* = *R*, and the public key plays no part in the check. If *s* = 0, the signature is accepted exactly when *R* = −*e·P*. Verifiers MUST NOT add extra rejection rules for either value. A zero challenge needs a hash output divisible by *n*, which happens with probability about 2<sup>−521</sup>. A valid signature with *s* = 0 is a fixed point of the challenge hash, which costs about as much as breaking the discrete logarithm. Neither can be produced in practice, so no test vector can exercise them.
+
 ### Batch verification
 
 Given *u* triples (*pk<sub>i</sub>*, *m<sub>i</sub>*, *sig<sub>i</sub>*):
@@ -148,7 +152,7 @@ The remaining six spare bits must be zero, so each point has exactly one encodin
 
 ## Backward compatibility
 
-This document defines a new signature scheme and changes no existing rule, so it introduces no incompatibility. Its signatures and keys are not interchangeable with those of BIP340, of P-521 ECDSA, or of the other P-521 Schnorr scheme named above, and verifying them needs an implementation of this document. [bip-tapscript-c2](bip-tapscript-c2.md) covers the compatibility of their use in transactions.
+This document defines a new signature scheme and changes no existing rule, so it introduces no incompatibility. Its signatures and keys are not interchangeable with those of BIP340, of P-521 ECDSA, or of the other P-521 Schnorr scheme named above, and verifying them needs an implementation of this document. [bip-tapscript-c2](bip-tapscript-c2.md) covers the compatibility of their use in transactions. The scheme is not post-quantum: Shor's algorithm breaks the P-521 discrete logarithm, so 66-byte keys give no protection against a quantum attacker.
 
 ## Test vectors and reference implementation
 
@@ -156,6 +160,7 @@ This document defines a new signature scheme and changes no existing rule, so it
 - [gen_vectors.py](bip-p521-schnorr/gen_vectors.py) generates [test-vectors.csv](bip-p521-schnorr/test-vectors.csv): 23 vectors.
   - Valid signatures cover secret keys 3 and *n* − 1, both public-key parities, both *R* parities, and empty, 1-byte, 32-byte and 100-byte messages.
   - No vector exercises a nonce of zero. One occurs with probability about 2<sup>−521</sup>, so none can be constructed.
+  - No vector exercises a challenge of zero. One occurs with probability about 2<sup>−521</sup>, so none can be constructed. The same holds for a valid signature with *s* = 0, which would have to satisfy *R* = −*e·P*.
   - Invalid cases:
     - a flipped public-key parity bit;
     - a public key with a reserved bit set;
@@ -170,7 +175,7 @@ This document defines a new signature scheme and changes no existing rule, so it
     - *R* with *x* = 0, a valid point, and *s* = *e*·*d*;
     - *s* + *n*;
     - *s* = *n*;
-    - *s* = 0;
+    - *s* = 0, with an ordinary nonce point *R* (a zero *s* is accepted if the equation holds, but no such signature can be constructed in practice);
     - a truncated signature, and one a byte too long;
     - public-key *x* = *p* with the parity bit set;
     - a public key in the 67-byte compressed SEC1 encoding.
