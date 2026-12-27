@@ -65,7 +65,7 @@ def main():
     for _ in range(keys):
         sk = bytes_from_int(rng.randrange(1, N))
         pk = pubkey_gen(sk)
-        msg = rng.randbytes(rng.choice([0, 1, 32, 32, 77]))
+        msg = rng.randbytes(rng.choice([0, 1, 32, 32, 77, 300]))
         sig = sign(msg, sk, rng.randbytes(32))
         cases.append((pk, msg, sig))
         cases += [mutate(rng, pk, msg, sig) for _ in range(25)]
