@@ -218,7 +218,7 @@ Where:
 
 ===Script Validation===
 
-A P2MR output is a native SegWit output (see [[bip-0141.mediawiki|BIP 141]]) with version 2 and a 32-byte witness program. For the sake of comparison, we have — as much as possible — copied the language verbatim from the script validation section of [[bip-0341.mediawiki|BIP 341]].
+A P2MR output is a native SegWit output (see [[bip-0141.mediawiki|BIP 141]]) with version 2 and a 32-byte witness program. Any other outputs, including version 2 outputs with lengths other than 32 bytes, or P2SH-wrapped version 2 outputs, remain unencumbered by this BIP.<ref>Only native version 2 32-byte outputs are P2MR. A P2SH-wrapped version 2 program commits to the witness program through a 160-bit hash, so finding a collision takes about 2^80 classical work, or about 2^53.3 quantum work (about 2^64 if only classical memory is available). Both are below the 128-bit collision resistance targeted by P2MR, which is why P2SH wrapping is not part of this BIP.</ref> For the sake of comparison, we have — as much as possible — copied the language verbatim from the script validation section of [[bip-0341.mediawiki|BIP 341]].
 
 * Let ''q'' be the 32-byte array containing the witness program (the second push in the scriptPubKey) which represents the Merkle root of the script tree.
 * Fail if the witness stack does not have two or more elements.
