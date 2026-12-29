@@ -465,6 +465,73 @@ def negative_structure_tests() -> None:
     print("3/3 negative structure tests passed.")
 
 
+def merkle_root_from_control_block(script: bytes, control_block: bytes) -> bytes:
+    # Rebuild the Merkle root the way a validator does: tapleaf hash, then fold in each sibling.
+    k = tapleaf_hash(script, control_block[0] & 0xFE)
+    path = control_block[1:]
+    if len(path) % 32:
+        raise ValueError('control block path is not a multiple of 32 bytes')
+    for i in range(0, len(path), 32):
+        k = tapbranch_hash(k, path[i : i + 32])
+    return k
+
+
+def long_script_and_grouping_tests() -> None:
+    print('\nRunning long-script and first-pair grouping tests...')
+
+    # Leaf scripts around the point where compact_size switches to a three-byte length.
+    for size in (252, 253, 300):
+        script = bytes([0x61]) * size
+        if size < 253:
+            prefix = bytes([size])
+        else:
+            prefix = b'\xfd' + size.to_bytes(2, 'little')
+        if len(prefix) != (1 if size < 253 else 3):
+            raise SystemExit(f'FAILED: unexpected length prefix size for {size}')
+        tag = hashlib.sha256(b'TapLeaf').digest()
+        expected = hashlib.sha256(tag + tag + b'\xc0' + prefix + script).digest()
+        if tapleaf_hash(script) != expected:
+            raise SystemExit(f'FAILED: leaf hash mismatch for {size}-byte script')
+
+        long_leaf = {'leafVersion': 0xC0, 'script': script.hex()}
+        short_leaf = {'leafVersion': 0xC0, 'script': '51'}
+        tree: ScriptTree = [long_leaf, short_leaf]
+        root = compute_merkle_root(tree)
+        control_blocks = collect_control_blocks(tree)
+        if len(control_blocks) != 2:
+            raise SystemExit('FAILED: expected two control blocks')
+        for leaf, cb in zip((long_leaf, short_leaf), control_blocks):
+            if len(cb) != 33:
+                raise SystemExit(f'FAILED: control block length for {size}-byte tree')
+            if merkle_root_from_control_block(h2b(leaf['script']), cb) != root:
+                raise SystemExit(f'FAILED: control block does not reach root for {size}-byte tree')
+
+    # Three leaves with the first two paired: [[A, B], C].
+    leaf_a = {'leafVersion': 0xC0, 'script': '51'}
+    leaf_b = {'leafVersion': 0xC0, 'script': '52'}
+    leaf_c = {'leafVersion': 0xC0, 'script': '53'}
+    h_a, h_b, h_c = (tapleaf_hash(h2b(x['script'])) for x in (leaf_a, leaf_b, leaf_c))
+    h_ab = tapbranch_hash(h_a, h_b)
+    first_pair: ScriptTree = [[leaf_a, leaf_b], leaf_c]
+    root = compute_merkle_root(first_pair)
+    if root != tapbranch_hash(h_ab, h_c):
+        raise SystemExit('FAILED: first-pair tree root mismatch')
+    if root == compute_merkle_root([leaf_a, [leaf_b, leaf_c]]):
+        raise SystemExit('FAILED: first-pair and last-pair trees share a root')
+    expected_blocks = [
+        b'\xc1' + h_b + h_c,
+        b'\xc1' + h_a + h_c,
+        b'\xc1' + h_ab,
+    ]
+    if collect_control_blocks(first_pair) != expected_blocks:
+        raise SystemExit('FAILED: first-pair control blocks mismatch')
+    for leaf, cb in zip((leaf_a, leaf_b, leaf_c), expected_blocks):
+        if merkle_root_from_control_block(h2b(leaf['script']), cb) != root:
+            raise SystemExit('FAILED: first-pair control block does not reach root')
+
+    print('Long-script and first-pair grouping tests passed.')
+
+
 def BIP360_tests() -> None:
     """Run all BIP-360 Test Vectors."""
     print("\nRunning BIP-0360 Pay-to-Merkle-Root (P2MR) Tests...")
@@ -479,6 +546,7 @@ def BIP360_tests() -> None:
         failed += len(test_vectors) - passed
         print(f"\n{passed}/{len(test_vectors)} BIP-360 tests passed successfully.")
     negative_structure_tests()
+    long_script_and_grouping_tests()
     if failed:
         raise SystemExit(f"BIP-360 test vectors failed: {failed}")
 
