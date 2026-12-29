@@ -465,6 +465,31 @@ def negative_structure_tests() -> None:
     print("3/3 negative structure tests passed.")
 
 
+def is_p2mr_script_pubkey(script_pubkey: bytes) -> bool:
+    """True only for OP_2 followed by a 32-byte push (34 bytes total)."""
+    return (
+        len(script_pubkey) == 34
+        and script_pubkey[0] == 0x52
+        and script_pubkey[1] == 0x20
+    )
+
+
+def witness_program_recognition_tests() -> None:
+    """OP_2 outputs with a non-32-byte push, or another version, are not P2MR."""
+    print("\nRunning scriptPubKey recognition tests...")
+    cases = [
+        ("OP_2 with 32-byte push", "5220" + "11" * 32, True),
+        ("OP_2 with 0-byte push", "5200", False),
+        ("OP_2 with 1-byte push", "5201aa", False),
+        ("OP_2 with 41-byte push", "5229" + "00" * 41, False),
+        ("OP_1 with 32-byte push", "5120" + "11" * 32, False),
+    ]
+    for name, spk_hex, expected in cases:
+        if is_p2mr_script_pubkey(h2b(spk_hex)) != expected:
+            raise SystemExit(f"FAILED: scriptPubKey recognition: {name}")
+    print(f"{len(cases)}/{len(cases)} scriptPubKey recognition tests passed.")
+
+
 def BIP360_tests() -> None:
     """Run all BIP-360 Test Vectors."""
     print("\nRunning BIP-0360 Pay-to-Merkle-Root (P2MR) Tests...")
@@ -479,6 +504,7 @@ def BIP360_tests() -> None:
         failed += len(test_vectors) - passed
         print(f"\n{passed}/{len(test_vectors)} BIP-360 tests passed successfully.")
     negative_structure_tests()
+    witness_program_recognition_tests()
     if failed:
         raise SystemExit(f"BIP-360 test vectors failed: {failed}")
 
