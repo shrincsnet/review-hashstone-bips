@@ -1,10 +1,10 @@
 # Review evidence bundle
 
-Source: `bitcoin-hashstone/bips` · Pinned commit: `621d3bb8e3cc` · Generated: `2026-12-29T01:57:48.640Z`
+Source: `bitcoin-hashstone/bips` · Pinned commit: `621d3bb8e3cc` · Generated: `2026-12-29T08:03:53.038Z`
 
 | Proposal | Changes | Evidence | Reproduction | Validation |
 | --- | --- | --- | --- | --- |
-| Replace OP_SUCCESS127 leaf endings in P2MR pqc construction vectors | [changes](<./fix-pqc-construction-vector-leaves/changes.md>) | [evidence](<./fix-pqc-construction-vector-leaves/evidence.md>) | [reproduction](<./fix-pqc-construction-vector-leaves/reproduction.md>) | [validation](<./fix-pqc-construction-vector-leaves/validation.md>) |
-| Add P2MR structural-rejection and OP_EQUAL result vectors for 0xc2 leaves | [changes](<./add-c2-p2mr-structural-vectors/changes.md>) | [evidence](<./add-c2-p2mr-structural-vectors/evidence.md>) | [reproduction](<./add-c2-p2mr-structural-vectors/reproduction.md>) | [validation](<./add-c2-p2mr-structural-vectors/validation.md>) |
-| Clarify key-type placement rule and P-521 witness-size wording in the c2 tapscript BIP | [changes](<./clarify-c2-key-type-and-witness-size-text/changes.md>) | [evidence](<./clarify-c2-key-type-and-witness-size-text/evidence.md>) | [reproduction](<./clarify-c2-key-type-and-witness-size-text/reproduction.md>) | [validation](<./clarify-c2-key-type-and-witness-size-text/validation.md>) |
-| Correct BIP 360 description of Python tests and signed-spend vectors | [changes](<./fix-bip360-test-description/changes.md>) | [evidence](<./fix-bip360-test-description/evidence.md>) | [reproduction](<./fix-bip360-test-description/reproduction.md>) | [validation](<./fix-bip360-test-description/validation.md>) |
+| Add long-script and first-pair grouping vectors to BIP 360 construction tests | [changes](<./p2mr-construction-vector-coverage/changes.md>) | [evidence](<./p2mr-construction-vector-coverage/evidence.md>) | [reproduction](<./p2mr-construction-vector-coverage/reproduction.md>) | [validation](<./p2mr-construction-vector-coverage/validation.md>) |
+| Add non-32-byte v2 program and depth-0 CHECKSIGVERIFY vectors to P2MR spending tests | [changes](<./p2mr-spending-vector-coverage/changes.md>) | [evidence](<./p2mr-spending-vector-coverage/evidence.md>) | [reproduction](<./p2mr-spending-vector-coverage/reproduction.md>) | [validation](<./p2mr-spending-vector-coverage/validation.md>) |
+| Add wrong-length signature vectors to the P-521 Schnorr test vectors | [changes](<./p521-schnorr-signature-length-vectors/changes.md>) | [evidence](<./p521-schnorr-signature-length-vectors/evidence.md>) | [reproduction](<./p521-schnorr-signature-length-vectors/reproduction.md>) | [validation](<./p521-schnorr-signature-length-vectors/validation.md>) |
+| Add empty-vector, timelock and OP_CODESEPARATOR vectors for leaf version 0xc2 | [changes](<./tapscript-c2-vector-coverage/changes.md>) | [evidence](<./tapscript-c2-vector-coverage/evidence.md>) | [reproduction](<./tapscript-c2-vector-coverage/reproduction.md>) | [validation](<./tapscript-c2-vector-coverage/validation.md>) |
