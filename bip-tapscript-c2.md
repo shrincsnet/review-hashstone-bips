@@ -515,7 +515,11 @@ The groups are:
 - `p521/` (50): P-521 keys in P2TR leaves, with each hash type, keys that are not
   points, SEC1 encodings (unknown key types), `OP_CODESEPARATOR`, annexes, and exact
   budgets.
-- `p2mr/` (16): leaves of version 0xc2 in P2MR outputs.
+- `p2mr/` (16): leaves of version 0xc2 in P2MR outputs. SHRINCS signatures in these
+  entries are stateful at depth 1 or 2, or stateless. The leaf index width change and
+  the greatest depth (32, 33 and 255) are covered only by the `c2/` entries in P2TR
+  leaves. The signature check is the same for both output types, but the P2MR entries
+  do not pin it at those depths.
 
 BIP363 and bip-p521-schnorr have vectors for the signature schemes themselves.
 
