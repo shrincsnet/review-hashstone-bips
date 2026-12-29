@@ -254,6 +254,13 @@ up to 5,777 bytes.
 
 Nothing but a signature check is charged to the budget.
 
+A charge applies only when a signature opcode is executed. A signature opcode in an
+unexecuted `OP_IF` or `OP_NOTIF` branch is not charged and its operands are not
+examined, so a 48-byte key there costs nothing, and a signature of any size there,
+including one of 5,777 bytes, does not cause a failure. Only the rules that apply to
+the script as a whole, such as push size limits and the checks on the initial stack,
+still apply.
+
 ### Implementation assumption
 
 The limits above bound validation time only if the cost of operating on a stack element
