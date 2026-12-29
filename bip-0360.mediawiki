@@ -218,7 +218,7 @@ Where:
 
 ===Script Validation===
 
-A P2MR output is a native SegWit output (see [[bip-0141.mediawiki|BIP 141]]) with version 2 and a 32-byte witness program. For the sake of comparison, we have — as much as possible — copied the language verbatim from the script validation section of [[bip-0341.mediawiki|BIP 341]].
+A P2MR output is a native SegWit output (see [[bip-0141.mediawiki|BIP 141]]) with version 2 and a 32-byte witness program. Version 2 witness programs of any other length are not P2MR outputs; they are treated as unknown witness programs under [[bip-0141.mediawiki|BIP 141]] and the rules below do not apply to them. For the sake of comparison, we have — as much as possible — copied the language verbatim from the script validation section of [[bip-0341.mediawiki|BIP 341]].
 
 * Let ''q'' be the 32-byte array containing the witness program (the second push in the scriptPubKey) which represents the Merkle root of the script tree.
 * Fail if the witness stack does not have two or more elements.
