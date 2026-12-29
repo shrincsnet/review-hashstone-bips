@@ -1,5 +1,6 @@
 {
     "version": 1,
+    "note": "Every leaf that carries a priv_key in this file is a version 0xc0 script ending in 0x7f (shown as OP_SUBSTR in the asm). Under BIP 342, 0x7f is OP_SUCCESS127, so any such leaf succeeds immediately with an empty stack: no signature, preimage or timelock is checked. These leaves are construction placeholders only and the outputs they build are anyone-can-spend. Do not read the leaf descriptions (for example 'after waiting 1 day' or 'by revealing the preimage_hash') as enforced conditions. p2mr_construction.json uses OP_CHECKSIG leaves that do enforce them.",
     "test_vectors": [
         {
             "id": "p2mr_missing_leaf_script_tree_error",
