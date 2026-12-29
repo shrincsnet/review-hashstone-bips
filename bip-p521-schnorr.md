@@ -153,7 +153,7 @@ This document defines a new signature scheme and changes no existing rule, so it
 ## Test vectors and reference implementation
 
 - [reference.py](bip-p521-schnorr/reference.py): reference implementation; pure Python, variable-time, not for production.
-- [gen_vectors.py](bip-p521-schnorr/gen_vectors.py) generates [test-vectors.csv](bip-p521-schnorr/test-vectors.csv): 23 vectors.
+- [gen_vectors.py](bip-p521-schnorr/gen_vectors.py) generates [test-vectors.csv](bip-p521-schnorr/test-vectors.csv): 25 vectors.
   - Valid signatures cover secret keys 3 and *n* − 1, both public-key parities, both *R* parities, and empty, 1-byte, 32-byte and 100-byte messages.
   - No vector exercises a nonce of zero. One occurs with probability about 2<sup>−521</sup>, so none can be constructed.
   - Invalid cases:
@@ -172,6 +172,7 @@ This document defines a new signature scheme and changes no existing rule, so it
     - *s* = *n*;
     - *s* = 0;
     - a truncated signature, and one a byte too long;
+    - an otherwise valid signature with a zero byte inserted before *s* (133 bytes), and one with the leading zero byte of *s* removed (131 bytes);
     - public-key *x* = *p* with the parity bit set;
     - a public key in the 67-byte compressed SEC1 encoding.
 

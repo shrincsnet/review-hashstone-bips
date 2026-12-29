@@ -82,6 +82,11 @@ add(e, bytes([2 + (xy[1] & 1)]) + bytes_from_int(xy[0]), e, msg, sig, False, "pu
 add(e, pk, e, msg, sig + b"\x00", False, "signature one byte long")
 add(e, bytes([0x81]) + b"\xff" * (SIZE - 1), e, msg, sig, False, "public key x = p with the parity bit set")
 add(e, pk, e, msg, sig[:SIZE] + bytes(SIZE), False, "s = 0")
+# Otherwise valid signatures of the wrong length: s starts with a zero byte, so inserting
+# one before s (133 bytes) or removing it (131 bytes) is only caught by a length check.
+assert sig[SIZE] == 0
+add(e, pk, e, msg, sig[:SIZE] + b"\x00" + sig[SIZE:], False, "signature 133 bytes: zero byte inserted before s")
+add(e, pk, e, msg, sig[:SIZE] + sig[SIZE + 1:], False, "signature 131 bytes: leading zero byte of s removed")
 
 w = csv.writer(sys.stdout, lineterminator="\n")
 w.writerow(["index", "secret key", "public key", "aux_rand", "message", "signature", "verification result", "comment"])
