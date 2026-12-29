@@ -182,6 +182,8 @@ For the same leaf script, stack argument sizes, Merkle depth, and annex size, a 
 
 Additionally, there is a privacy tradeoff when comparing P2MR and P2TR, which is that users reveal they are spending to a script tree whenever they are using P2MR outputs, since P2MR outputs can only be spent via script path spend. In P2TR when you spend an output as a key path spend, you don't reveal if you have any script path spends. This trade-off only exists when comparing P2TR key path spends to P2MR script path spends; P2TR and P2MR provide the same level of privacy when both are script path spends.
 
+A P2MR output is the Merkle root ''r'' of its script tree, whereas a P2TR output is a tweaked key ''Q = H + H_TapTweak(H || r)G'' over an internal key ''H''. If ''H'' is publicly known (for example, a published unspendable internal key, or one revealed by an earlier spend), anyone who sees a P2MR output can recompute ''Q'' from ''r'' and ''H'' and match it to the earlier P2TR output. Moving an unchanged script tree from P2TR to P2MR therefore links the old and new outputs.
+
 '''Note:''' P2MR and P2TR both provide greater script privacy than P2SH [[bip-0016.mediawiki|BIP 16]] because unused script paths are not revealed.
 
 ==Specification==
@@ -304,6 +306,8 @@ Older wallets and nodes that have not been made compatible with SegWit version 2
 ==Security==
 
 P2MR outputs provide the same tapscript functionality as P2TR outputs, but with the quantum-vulnerable key path spend removed. The similarity between these output types enables users to easily migrate script trees from P2TR outputs to P2MR outputs for protection against long exposure quantum attacks. Wallets supporting only P2TR key path spends would need to migrate to using script trees. This is a straightforward migration as it only requires moving to a simple OP_CHECKSIG leaf script.
+
+Migrating a script tree as-is reuses its Merkle root, which is published directly in the P2MR output. If the earlier P2TR output used an internal key that observers know, they can recompute the P2TR output key from that root and link the two outputs (see the privacy discussion in P2MR Trade-Offs). Users for whom unlinkability matters should build the new P2MR script tree from fresh leaf material, such as new keys and scripts, so that the new Merkle root differs from the old one.
 
 Protection from long exposure quantum attacks does not depend on the activation of post-quantum signatures in Bitcoin, but requires that users do not expose their public keys to attackers via public key reuse or other unsafe practices.
 
