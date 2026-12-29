@@ -471,7 +471,12 @@ The reference implementation does all three, and keeps the 80-byte limit in leaf
 
 - **SHRINCS stateful signing depends on state.** Reusing a stateful signing position
   weakens the key. Signers that cannot guarantee their state is never rolled back should
-  use the stateless form.
+  use the stateless form. Each signature check computes its own *msg*, so repeated checks
+  of one SHRINCS key in a script are separate signings whenever *codesep_pos* or
+  *hash_type* differs (for example, with an `OP_CODESEPARATOR` between them). Each such
+  check consumes its own stateful position, so a signer must not reuse one position for
+  several checks in a transaction. Scripts that need extra checks of one key should use the
+  stateless form.
 - **Validation time.** The resource limits assume the behavior described under
   [Implementation assumption](#implementation-assumption). A node whose implementation
   lacks it can be made to spend more than ten seconds validating one block.
