@@ -303,9 +303,14 @@ reveals its leaf version and script in any case, a P2MR output has no key path t
 behind, and a spend with a 5,777-byte signature is recognizable whatever its leaf
 version. Scripts that hold only secp256k1 keys can stay in leaf version 0xc0.
 
-**Why is P-521 not also defined for leaf version 0xc0?** One place for each key type
-keeps wallets from having to choose, and keeps 0xc0 unchanged. A 66-byte key in a 0xc0
-leaf remains an unknown key type.
+**Why is P-521 not also defined for leaf version 0xc0?** For the key types this
+document adds, one place for each keeps wallets from having to choose, and keeps 0xc0
+unchanged. A 66-byte key in a 0xc0 leaf remains an unknown key type. The rule does not
+apply to secp256k1: 32-byte keys are defined in both 0xc0 and 0xc2 and mean the same
+in each, so a script of only 32-byte keys is valid in either. The two leaf versions give
+different tapleaf hashes, so the same script yields a different output in each. Wallets
+should use leaf version 0xc0 for scripts that hold only secp256k1 keys, and 0xc2 for
+scripts that hold any other key type.
 
 **Why select the scheme by key length, and not by a prefix byte?** It is the mechanism
 BIP342 defined, existing interpreters already branch on key length, and it adds no
@@ -338,8 +343,10 @@ implement, as it would require tracing each item through the witness stack.
 **Why charge 201 for P-521?** Verification in
 [libsecp521r1](https://github.com/rbitcoin-org/libsecp521r1) measures 4.65 to 5.95 times
 the cost of BIP340 verification,[^p521cost] which would suggest a charge of 233 to 298.
-But each additional P-521 check adds exactly 201 bytes to the witness: a 132-byte
-signature, its length byte, a 67-byte key push, and an opcode. A charge above 201 would
+But each additional P-521 check contributes 201 bytes to the witness: a 132-byte
+signature with its length byte, a 67-byte key push, and an opcode. The full witness can
+grow by slightly more when the script length or the witness item count needs a wider
+CompactSize prefix, which only adds to the budget. A charge above 201 would
 make an *n*-of-*n* script of distinct P-521 keys exhaust its own budget and need
 padding: at 243, a 3-of-3 in a P2TR script path or a 2-of-2 in a P2MR leaf already
 would. The charge is set at that ceiling. **The consequence is that a block full of
