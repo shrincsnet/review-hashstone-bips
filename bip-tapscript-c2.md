@@ -519,6 +519,16 @@ The groups are:
 
 BIP363 and bip-p521-schnorr have vectors for the signature schemes themselves.
 
+The vectors do not yet cover the following, and an implementation could pass every entry
+while getting them wrong:
+
+- P2MR structural checks for 0xc2 leaves: a control byte with the low bit clear, a
+  control block of the wrong size, and a spend at the maximum depth of 128. All `p2mr/`
+  entries use control byte 0xc3 at depths 0 to 2.
+- The bytes that `OP_EQUAL` pushes. Every script that contains it ends with it, so
+  an empty result and a one-byte zero, or 0x01 and 0x02, are not told apart. A script
+  that compares the result with `OP_0` or `OP_1` would.
+
 ## Reference implementation
 
 Bitcoin Core, in the
