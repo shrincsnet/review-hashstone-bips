@@ -190,8 +190,6 @@ def bech32_verify_checksum(hrp, data):
 
 def bech32_create_checksum(hrp, data, spec):
     """Compute the checksum values given HRP and data."""
-    if not data:
-        raise ValueError("bech32 data portion must be provided")
     values = bech32_hrp_expand(hrp) + data
     const = BECH32M_CONST if spec == Encoding.BECH32M else 1
     polymod = bech32_polymod(values + [0, 0, 0, 0, 0, 0]) ^ const
@@ -352,6 +350,9 @@ def run_single_test(v: Dict[str, Any], test_num: int) -> bool:
         # Error Case: P2MR misuse / presence of internal pubkey
         if v["has_internal_pubkey"]:
             assert v["error"], "expected an error message"
+            assert (
+                v["script_pubkey"] is None
+            ), f"expected script_pubkey None for error vector, got {v['script_pubkey']}"
             print(f"Error: {v['error']}")
 
         # Error Case: Null/missing tree
@@ -465,6 +466,36 @@ def negative_structure_tests() -> None:
     print("3/3 negative structure tests passed.")
 
 
+def bech32_roundtrip_tests() -> None:
+    """Valid BIP-173/BIP-350 strings (including empty-data ones) must decode and re-encode unchanged."""
+    print("\nRunning bech32/bech32m round-trip tests...")
+    vectors = [
+        ("A12UEL5L", Encoding.BECH32),
+        ("a12uel5l", Encoding.BECH32),
+        ("an83characterlonghumanreadablepartthatcontainsthenumber1andtheexcludedcharactersbio1tt5tgs", Encoding.BECH32),
+        ("abcdef1qpzry9x8gf2tvdw0s3jn54khce6mua7lmqqqxw", Encoding.BECH32),
+        ("split1checkupstagehandshakeupstreamerranterredcaperred2y9e3w", Encoding.BECH32),
+        ("?1ezyfcl", Encoding.BECH32),
+        ("A1LQFN3A", Encoding.BECH32M),
+        ("a1lqfn3a", Encoding.BECH32M),
+        ("an83characterlonghumanreadablepartthatcontainsthetheexcludedcharactersbioandnumber11sg7hg6", Encoding.BECH32M),
+        ("abcdef1l7aum6echk45nj3s0wdvt2fg8x9yrzpqzd3ryx", Encoding.BECH32M),
+        ("split1checkupstagehandshakeupstreamerranterredcaperredlc445v", Encoding.BECH32M),
+        ("?1v759aa", Encoding.BECH32M),
+    ]
+    for addr, expected_spec in vectors:
+        hrp, data, spec = bech32_decode(addr)
+        if hrp is None or spec != expected_spec:
+            raise SystemExit(f"FAILED: could not decode valid string {addr}")
+        if bech32_encode(hrp, data, spec) != addr.lower():
+            raise SystemExit(f"FAILED: round-trip mismatch for {addr}")
+    if bech32_encode("a", [], Encoding.BECH32) != "a12uel5l":
+        raise SystemExit("FAILED: empty-data bech32 encoding")
+    if bech32_encode("a", [], Encoding.BECH32M) != "a1lqfn3a":
+        raise SystemExit("FAILED: empty-data bech32m encoding")
+    print(f"{len(vectors)}/{len(vectors)} bech32 round-trip tests passed.")
+
+
 def BIP360_tests() -> None:
     """Run all BIP-360 Test Vectors."""
     print("\nRunning BIP-0360 Pay-to-Merkle-Root (P2MR) Tests...")
@@ -478,6 +509,7 @@ def BIP360_tests() -> None:
         passed = sum(run_single_test(v, i + 1) for i, v in enumerate(test_vectors))
         failed += len(test_vectors) - passed
         print(f"\n{passed}/{len(test_vectors)} BIP-360 tests passed successfully.")
+    bech32_roundtrip_tests()
     negative_structure_tests()
     if failed:
         raise SystemExit(f"BIP-360 test vectors failed: {failed}")

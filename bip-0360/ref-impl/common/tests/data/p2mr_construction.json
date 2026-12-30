@@ -14,7 +14,7 @@
                 "tweakedPubkey": "53a1f6e454df1aa2776a2814a721372d6258050de330b3c6d10ee8f4e0dda343"
             },
             "expected": {
-                "scriptPubKey": "522053a1f6e454df1aa2776a2814a721372d6258050de330b3c6d10ee8f4e0dda343",
+                "scriptPubKey": null,
                 "error": "P2MR does not support internal pubkeys"
             }
         },
