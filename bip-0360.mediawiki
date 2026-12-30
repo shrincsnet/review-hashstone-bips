@@ -137,6 +137,8 @@ CDE = tagged_hash("TapBranch", CD + E)
 ABCDE = tagged_hash("TapBranch", AB + CDE)
 </source>
 
+In this listing the two hashes in each TapBranch are written in the order they appear in the diagram. When computing a real Merkle root, the two child hashes are first sorted lexicographically and the smaller one is placed first before hashing, exactly as in [[bip-0341.mediawiki|BIP 341]]. The correct order therefore depends on the actual hash values and not on the position of the nodes in the tree. See the sorting rule in the Script Validation section below.
+
 A P2MR input witness provides the following:
 
 <source>
