@@ -82,6 +82,8 @@ add(e, bytes([2 + (xy[1] & 1)]) + bytes_from_int(xy[0]), e, msg, sig, False, "pu
 add(e, pk, e, msg, sig + b"\x00", False, "signature one byte long")
 add(e, bytes([0x81]) + b"\xff" * (SIZE - 1), e, msg, sig, False, "public key x = p with the parity bit set")
 add(e, pk, e, msg, sig[:SIZE] + bytes(SIZE), False, "s = 0")
+# Keep r from a valid signature but negate s: a verifier that also accepts (n - s) would pass this.
+add(e, pk, e, msg, sig[:SIZE] + bytes_from_int(N - s), False, "s replaced by n - s (r unchanged)")
 
 w = csv.writer(sys.stdout, lineterminator="\n")
 w.writerow(["index", "secret key", "public key", "aux_rand", "message", "signature", "verification result", "comment"])
