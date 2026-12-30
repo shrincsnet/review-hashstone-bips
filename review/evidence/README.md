@@ -1,7 +1,7 @@
 # Review evidence bundle
 
-Source: `bitcoin-hashstone/bips` · Pinned commit: `621d3bb8e3cc` · Generated: `2026-12-30T07:06:21.926Z`
+Source: `bitcoin-hashstone/bips` · Pinned commit: `621d3bb8e3cc` · Generated: `2026-12-30T19:13:41.089Z`
 
 | Proposal | Changes | Evidence | Reproduction | Validation |
 | --- | --- | --- | --- | --- |
-| Add invalid P2MR spending vectors for non-0xc0 leaf versions | [changes](<./add-non-c0-leaf-version-invalid-vectors/changes.md>) | [evidence](<./add-non-c0-leaf-version-invalid-vectors/evidence.md>) | [reproduction](<./add-non-c0-leaf-version-invalid-vectors/reproduction.md>) | [validation](<./add-non-c0-leaf-version-invalid-vectors/validation.md>) |
+| Fix bech32 empty-data handling in p2mr.py and correct contradictory construction test vector | [changes](<./fix-bech32-empty-data-and-vector-0/changes.md>) | [evidence](<./fix-bech32-empty-data-and-vector-0/evidence.md>) | [reproduction](<./fix-bech32-empty-data-and-vector-0/reproduction.md>) | [validation](<./fix-bech32-empty-data-and-vector-0/validation.md>) |
