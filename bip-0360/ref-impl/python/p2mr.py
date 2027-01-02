@@ -82,6 +82,14 @@ def serialize_varbytes(b: bytes) -> bytes:
 #
 def tapleaf_hash(script: bytes, tapleaf_ver: int = 0xc0) -> bytes:
     """Hash function for tree leaves"""
+    if not isinstance(script, (bytes, bytearray)):
+        raise TypeError("tapleaf_hash: script must be bytes")
+    if (
+        not isinstance(tapleaf_ver, int)
+        or isinstance(tapleaf_ver, bool)
+        or not (0 <= tapleaf_ver <= 255)
+    ):
+        raise ValueError("tapleaf_hash: tapleaf_ver must be an int in 0..255")
     if not script:
         raise ValueError("tapleaf_hash: script is required")
     leaf = bytes([tapleaf_ver & 0xfe]) + serialize_varbytes(script)
@@ -465,6 +473,32 @@ def negative_structure_tests() -> None:
     print("3/3 negative structure tests passed.")
 
 
+def tapleaf_hash_validation_tests() -> None:
+    """tapleaf_hash must reject bad script types and out-of-range leaf versions."""
+    print("\nRunning tapleaf_hash input validation tests...")
+
+    bad_versions = (-62, -1, 256, 511, "c0", None, 1.5, True)
+    for ver in bad_versions:
+        try:
+            tapleaf_hash(b"\x51", ver)
+            raise SystemExit(f"FAILED: tapleaf_ver {ver!r} accepted")
+        except ValueError:
+            pass
+
+    for bad_script in ("51", None, [0x51]):
+        try:
+            tapleaf_hash(bad_script)
+            raise SystemExit(f"FAILED: script {bad_script!r} accepted")
+        except TypeError:
+            pass
+
+    expected = tagged_hash("TapLeaf", b"\xc2\x01\x51")
+    if tapleaf_hash(b"\x51", 0xC2) != expected:
+        raise SystemExit("FAILED: valid leaf version 0xc2 hashed differently")
+
+    print("tapleaf_hash input validation tests passed.")
+
+
 def BIP360_tests() -> None:
     """Run all BIP-360 Test Vectors."""
     print("\nRunning BIP-0360 Pay-to-Merkle-Root (P2MR) Tests...")
@@ -479,6 +513,7 @@ def BIP360_tests() -> None:
         failed += len(test_vectors) - passed
         print(f"\n{passed}/{len(test_vectors)} BIP-360 tests passed successfully.")
     negative_structure_tests()
+    tapleaf_hash_validation_tests()
     if failed:
         raise SystemExit(f"BIP-360 test vectors failed: {failed}")
 
