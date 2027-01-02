@@ -1,7 +1,7 @@
 # Review evidence bundle
 
-Source: `bitcoin-hashstone/bips` · Pinned commit: `621d3bb8e3cc` · Generated: `2027-01-02T00:41:57.096Z`
+Source: `bitcoin-hashstone/bips` · Pinned commit: `621d3bb8e3cc` · Generated: `2027-01-02T06:55:26.636Z`
 
 | Proposal | Changes | Evidence | Reproduction | Validation |
 | --- | --- | --- | --- | --- |
-| Add mixed-case HRP invalid test vector for 32-byte v2 addresses in BIP 350 | [changes](<./bip350-mixed-case-hrp-vector/changes.md>) | [evidence](<./bip350-mixed-case-hrp-vector/evidence.md>) | [reproduction](<./bip350-mixed-case-hrp-vector/reproduction.md>) | [validation](<./bip350-mixed-case-hrp-vector/validation.md>) |
+| Validate script and leaf version types in p2mr.py tapleaf_hash | [changes](<./validate-tapleaf-hash-inputs/changes.md>) | [evidence](<./validate-tapleaf-hash-inputs/evidence.md>) | [reproduction](<./validate-tapleaf-hash-inputs/reproduction.md>) | [validation](<./validate-tapleaf-hash-inputs/validation.md>) |
