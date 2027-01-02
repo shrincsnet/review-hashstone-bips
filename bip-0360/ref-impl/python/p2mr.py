@@ -82,6 +82,8 @@ def serialize_varbytes(b: bytes) -> bytes:
 #
 def tapleaf_hash(script: bytes, tapleaf_ver: int = 0xc0) -> bytes:
     """Hash function for tree leaves"""
+    if not isinstance(script, bytes):
+        raise TypeError("tapleaf_hash: script must be a bytes object")
     if not script:
         raise ValueError("tapleaf_hash: script is required")
     leaf = bytes([tapleaf_ver & 0xfe]) + serialize_varbytes(script)
@@ -462,7 +464,17 @@ def negative_structure_tests() -> None:
         except ValueError:
             pass
 
-    print("3/3 negative structure tests passed.")
+    # Leaf scripts must be real bytes: lists, strings and buffer views are refused.
+    for bad in ([0x51], "51", memoryview(b"\x51"), bytearray(b"\x51")):
+        try:
+            tapleaf_hash(bad)  # type: ignore[arg-type]
+            raise SystemExit(f"FAILED: non-bytes leaf script accepted: {type(bad).__name__}")
+        except TypeError:
+            pass
+    if tapleaf_hash(b"\x51") != tapleaf_hash(script=b"\x51", tapleaf_ver=0xC0):
+        raise SystemExit("FAILED: bytes leaf script hashed inconsistently")
+
+    print("4/4 negative structure tests passed.")
 
 
 def BIP360_tests() -> None:
