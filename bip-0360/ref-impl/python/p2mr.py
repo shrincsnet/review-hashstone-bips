@@ -465,6 +465,30 @@ def negative_structure_tests() -> None:
     print("3/3 negative structure tests passed.")
 
 
+def bip350_v2_padding_test() -> None:
+    """A 32-byte witness v2 address with non-zero padding bits must be rejected."""
+    print("\nRunning BIP-350 witness v2 padding test...")
+    valid = "bc1zzmv50jjgxxhww6ve4g5zpewrkjqhr06fyujpm20tuezdlxmfphcqfc80ve"
+    invalid = "bc1zzmv50jjgxxhww6ve4g5zpewrkjqhr06fyujpm20tuezdlxmfphcp5wn63t"
+
+    version, program = decode("bc", valid)
+    if version != 2 or program is None or len(program) != 32:
+        raise SystemExit("FAILED: valid v2 address was not decoded")
+
+    # The invalid string must be well-formed Bech32m, so only the padding is at fault.
+    hrp, data, spec = bech32_decode(invalid)
+    if hrp != "bc" or spec != Encoding.BECH32M:
+        raise SystemExit("FAILED: padding vector does not have a valid Bech32m checksum")
+    if data[0] != 2 or len(data) != 53 or (data[-1] & 0x0F) == 0:
+        raise SystemExit("FAILED: padding vector is not a v2 address with non-zero padding")
+    if convertbits(data[1:], 5, 8, False) is not None:
+        raise SystemExit("FAILED: non-zero padding was accepted by convertbits")
+    if decode("bc", invalid) != (None, None):
+        raise SystemExit("FAILED: non-zero padding v2 address was accepted")
+
+    print("1/1 BIP-350 witness v2 padding test passed.")
+
+
 def BIP360_tests() -> None:
     """Run all BIP-360 Test Vectors."""
     print("\nRunning BIP-0360 Pay-to-Merkle-Root (P2MR) Tests...")
@@ -479,6 +503,7 @@ def BIP360_tests() -> None:
         failed += len(test_vectors) - passed
         print(f"\n{passed}/{len(test_vectors)} BIP-360 tests passed successfully.")
     negative_structure_tests()
+    bip350_v2_padding_test()
     if failed:
         raise SystemExit(f"BIP-360 test vectors failed: {failed}")
 
