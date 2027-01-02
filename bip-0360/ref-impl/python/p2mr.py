@@ -465,6 +465,17 @@ def negative_structure_tests() -> None:
     print("3/3 negative structure tests passed.")
 
 
+def mixed_case_hrp_test() -> None:
+    """An address with a mixed-case HRP and a uniform-case data part must be rejected."""
+    lower = "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0"
+    mixed = "Bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0"
+    if decode("bc", lower) == (None, None):
+        raise SystemExit("FAILED: valid lowercase address rejected")
+    if decode("bc", mixed) != (None, None):
+        raise SystemExit("FAILED: mixed-case HRP address accepted")
+    print("Mixed-case HRP test passed.")
+
+
 def BIP360_tests() -> None:
     """Run all BIP-360 Test Vectors."""
     print("\nRunning BIP-0360 Pay-to-Merkle-Root (P2MR) Tests...")
@@ -479,6 +490,7 @@ def BIP360_tests() -> None:
         failed += len(test_vectors) - passed
         print(f"\n{passed}/{len(test_vectors)} BIP-360 tests passed successfully.")
     negative_structure_tests()
+    mixed_case_hrp_test()
     if failed:
         raise SystemExit(f"BIP-360 test vectors failed: {failed}")
 
